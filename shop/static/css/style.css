@@ -1,0 +1,124 @@
+/* LINKIN STORE: "Luthier's Bench". A bright instrument workshop:
+   paper, ink, workshop-blue and kraft card. No CSS framework. */
+:root {
+  --paper: #faf7f0;
+  --ink: #1e2226;
+  --blue: #244c7a;
+  --kraft: #c8a97e;
+  --kraft-light: #efe3cd;
+  --red: #9b2c22;
+  --green: #2f6341;
+  --hand: "Caveat", cursive;
+  --serif: "Source Serif 4", Georgia, serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; color: var(--ink); font: 1.05rem/1.55 var(--serif);
+  /* faint drafting-paper grid */
+  background-color: var(--paper);
+  background-image: linear-gradient(rgba(36,76,122,.05) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(36,76,122,.05) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+main { max-width: 1120px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+h1, h2, h3 { line-height: 1.15; margin: 0 0 .6rem; }
+h1 { font-size: clamp(1.8rem, 5vw, 3rem); }
+h2 { margin-top: 2.5rem; }
+a { color: var(--blue); }
+img { max-width: 100%; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 1rem; top: 1rem; background: white; padding: .5rem; z-index: 5; }
+.hand { font-family: var(--hand); color: var(--blue); font-size: 1.4rem; margin: 0; }
+.hand.big { font-size: 2rem; }
+
+/* header, with six "guitar strings" under it */
+.site-header {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: .5rem 1rem; padding: .9rem max(1rem, calc((100% - 1088px) / 2)) 1.5rem;
+  background: var(--paper) repeating-linear-gradient(var(--kraft) 0 1px, transparent 1px 3px)
+              bottom / 100% 18px no-repeat;
+}
+.logo { font-weight: 700; font-size: 1.5rem; letter-spacing: .08em; color: var(--ink); text-decoration: none; }
+.logo span { font-family: var(--hand); color: var(--blue); letter-spacing: 0; font-size: 1.8rem; }
+nav { display: flex; flex-wrap: wrap; gap: 1.1rem; align-items: center; }
+nav a { text-decoration: none; color: var(--ink); }
+nav form { margin: 0; }
+.badge { background: var(--blue); color: white; border-radius: 99px; padding: 0 .5rem; font-size: .85rem; }
+
+/* buttons and forms */
+.button {
+  display: inline-block; background: var(--blue); color: white; border: 2px solid var(--blue);
+  border-radius: 3px; padding: .6rem 1.2rem; font: 600 1rem var(--serif);
+  text-decoration: none; cursor: pointer; box-shadow: 3px 3px 0 var(--kraft);
+}
+.button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--kraft); }
+.button.small { padding: .35rem .7rem; }
+.button.danger { background: var(--red); border-color: var(--red); }
+.link { background: none; border: 0; padding: 0; font: inherit; color: var(--blue); text-decoration: underline; cursor: pointer; }
+label { display: block; font-weight: 600; margin-bottom: .2rem; }
+input, select, textarea {
+  width: 100%; padding: .55rem; font: inherit; background: white;
+  border: 1px solid #8d8472; border-radius: 3px;
+}
+.field { margin-bottom: .9rem; }
+.error-text { color: var(--red); margin: .2rem 0 0; font-size: .95rem; }
+.panel { background: white; border: 1px solid var(--kraft); border-radius: 4px; padding: 1.4rem; }
+.panel h2 { margin-top: 0; }
+.narrow { max-width: 520px; margin: 1rem auto; }
+.flash { border-left: 5px solid var(--blue); background: white; padding: .7rem 1rem; }
+.flash.error { border-color: var(--red); }
+.flash.success { border-color: var(--green); }
+
+/* home */
+.hero { display: grid; grid-template-columns: 1.3fr 1fr; gap: 2rem; align-items: center; padding: 2rem 0; overflow: clip; }
+.hero img { width: 100%; max-height: 380px; transform: rotate(8deg); }
+.drawers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+.drawer {
+  background: var(--kraft-light); border: 2px solid var(--kraft); border-radius: 4px;
+  padding: 1.8rem .5rem 1.2rem; text-align: center; font: 700 1.7rem var(--hand);
+  text-decoration: none; color: var(--ink); position: relative;
+}
+.drawer::before { /* little brass drawer handle */
+  content: ""; position: absolute; top: .7rem; left: calc(50% - 22px);
+  width: 44px; height: 8px; border-radius: 8px; background: var(--ink); opacity: .6;
+}
+.drawer:hover { background: var(--kraft); }
+
+/* product cards and the signature hanging price tag */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1.4rem; align-items: start; }
+.card a { text-decoration: none; color: var(--ink); }
+.bench {
+  background: var(--kraft-light); border: 1px solid var(--kraft); border-radius: 4px;
+  aspect-ratio: 1; display: grid; place-items: center; padding: 1rem;
+}
+.bench.large { max-width: 520px; width: 100%; }
+.card h3 { margin: 0; }
+.brand { margin: .6rem 0 0; font-size: .9rem; color: #5c564a; }
+.tag {
+  display: inline-block; position: relative; margin: 1.5rem 0 .4rem; padding: .25rem .9rem .25rem 1.7rem;
+  background: var(--kraft); font: 700 1.5rem var(--hand); transform: rotate(-3deg);
+  transform-origin: 12px -16px;
+  clip-path: none; border-radius: 3px 6px 6px 3px;
+}
+.tag::before { /* the hole */
+  content: ""; position: absolute; left: .55rem; top: calc(50% - 5px);
+  width: 10px; height: 10px; border-radius: 50%; background: var(--paper);
+}
+.tag::after { /* the string */
+  content: ""; position: absolute; left: .85rem; bottom: 55%; width: 1.5px; height: 30px; background: var(--ink); opacity: .6;
+}
+.card:hover .tag { animation: swing .8s ease-in-out; }
+@keyframes swing { 25% { transform: rotate(5deg); } 55% { transform: rotate(-7deg); } 80% { transform: rotate(0); } }
+@media (prefers-reduced-motion: reduce) { .card:hover .tag { animation: none; } }
+.stock { margin: 0 0 .5rem; color: var(--green); font-size: .95rem; }
+.stock.out { color: var(--red); }
+
+body > footer { text-align: center; padding: 2rem 1rem; border-top: 2px dashed var(--kraft); }
+
+/* phones and small tablets */
+@media (max-width: 760px) {
+  .hero { grid-template-columns: minmax(0, 1fr); }
+  .hero img { max-height: 260px; }
+  .drawers { grid-template-columns: 1fr 1fr; }
+}

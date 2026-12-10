@@ -1,0 +1,10 @@
+# Secrets - never upload these
+.env
+
+# Files Python and PyCharm create automatically
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.idea/

@@ -1,0 +1,13 @@
+{# Small reusable pieces of HTML #}
+
+{% macro product_card(product) %}
+<article class="card">
+  <a href="#">
+    <div class="bench {{ 'photo' if product.photo }}"><img src="{{ product.image_url }}" alt="{{ product.name }}"></div>
+    <p class="brand">{{ product.brand.name }}</p>
+    <h3>{{ product.name }}</h3>
+  </a>
+  <p class="tag">{{ product.price|som }}</p>
+  <p class="stock {{ 'out' if product.stock == 0 }}">{{ 'Sold out' if product.stock == 0 else 'In stock: ' ~ product.stock }}</p>
+</article>
+{% endmacro %}

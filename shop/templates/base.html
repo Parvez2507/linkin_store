@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Instruments{% endblock %} · LINKIN STORE</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="logo" href="{{ url_for('store.home') }}">LINKIN <span>STORE</span></a>
+    <nav aria-label="Main">
+      <a href="{{ url_for('store.home') }}">Home</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <div id="messages" aria-live="polite">
+      {% for kind, message in get_flashed_messages(with_categories=true) %}
+        <p class="flash {{ kind }}">{{ message }}</p>
+      {% endfor %}
+    </div>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer>
+    <p class="hand">New instruments, chosen by hand.</p>
+    <p>LINKIN STORE is a student demonstration shop. No real payments are taken.</p>
+  </footer>
+</body>
+</html>
