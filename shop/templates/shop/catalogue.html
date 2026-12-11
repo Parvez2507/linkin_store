@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import product_card %}
+{% block title %}Shop{% endblock %}
+{% block content %}
+<h1>The shop floor</h1>
+<form class="panel filters" method="get" action="{{ url_for('store.catalogue') }}">
+  <div class="wide"><label for="q">Search</label>
+    <input id="q" name="q" type="search" maxlength="80" value="{{ args.get('q', '') }}"></div>
+  <div><label for="category">Category</label>
+    <select id="category" name="category">
+      <option value="">All</option>
+      {% for c in categories %}<option value="{{ c.slug }}" {{ 'selected' if args.get('category') == c.slug }}>{{ c.name }}</option>{% endfor %}
+    </select></div>
+  <div><label for="brand">Brand</label>
+    <select id="brand" name="brand">
+      <option value="">All</option>
+      {% for b in brands %}<option value="{{ b.id }}" {{ 'selected' if args.get('brand') == b.id|string }}>{{ b.name }}</option>{% endfor %}
+    </select></div>
+  <div><label for="min_price">Price from</label>
+    <input id="min_price" name="min_price" type="number" min="0" value="{{ args.get('min_price', '') }}"></div>
+  <div><label for="max_price">Price to</label>
+    <input id="max_price" name="max_price" type="number" min="0" value="{{ args.get('max_price', '') }}"></div>
+  <div class="buttons"><button class="button">Show</button> <a href="{{ url_for('store.catalogue') }}">Clear</a></div>
+</form>
+
+  <section aria-label="Results">
+    <p>{{ products|length }} {{ 'instrument' if products|length == 1 else 'instruments' }} found</p>
+    <div class="grid">
+      {% for p in products %}{{ product_card(p) }}
+      {% else %}<p class="hand big">Nothing on this shelf. Try fewer filters.</p>{% endfor %}
+    </div>
+  </section>
+{% endblock %}

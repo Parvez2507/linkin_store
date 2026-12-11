@@ -7,7 +7,7 @@
     <p class="hand big">Come in, try the bench.</p>
     <h1>New instruments for people who actually play them.</h1>
     <p>A small, carefully chosen shelf of guitars, keys, drums and the bits you always run out of.</p>
-    <a class="button" href="#">Browse the shop</a>
+    <a class="button" href="{{ url_for('store.catalogue') }}">Browse the shop</a>
   </div>
   <img src="{{ url_for('static', filename='img/acoustic.svg') }}" alt="Drawing of an acoustic guitar">
 </section>
@@ -16,7 +16,7 @@
   <h2 id="cats">Find your corner</h2>
   <div class="drawers">
     {% for c in categories %}
-      <a class="drawer" href="#">{{ c.name }}</a>
+      <a class="drawer" href="{{ url_for('store.catalogue', category=c.slug) }}">{{ c.name }}</a>
     {% endfor %}
   </div>
 </section>

@@ -1,0 +1,168 @@
+{
+  "categories": [
+    {
+      "name": "Guitars",
+      "slug": "guitars"
+    },
+    {
+      "name": "Keyboards",
+      "slug": "keyboards"
+    },
+    {
+      "name": "Drums",
+      "slug": "drums"
+    },
+    {
+      "name": "Accessories",
+      "slug": "accessories"
+    }
+  ],
+  "brands": [
+    "Chinar",
+    "Registan",
+    "Samar Audio",
+    "North Fret"
+  ],
+  "products": [
+    {
+      "name": "Orchard Dreadnought",
+      "category": "guitars",
+      "brand": "Chinar",
+      "price": 3200000,
+      "stock": 6,
+      "description": "A full-bodied acoustic with a spruce top. Big, warm chords for songwriting.",
+      "drawing": "acoustic.svg",
+      "photo": null
+    },
+    {
+      "name": "Courtyard Classical",
+      "category": "guitars",
+      "brand": "Chinar",
+      "price": 1850000,
+      "stock": 9,
+      "description": "Nylon strings and a wide neck, kind to a beginner's fingertips.",
+      "drawing": "classical.svg",
+      "photo": null
+    },
+    {
+      "name": "Meridian S-Type",
+      "category": "guitars",
+      "brand": "North Fret",
+      "price": 4700000,
+      "stock": 4,
+      "description": "Three single-coil pickups and a slim neck. Bright, glassy and quick to play.",
+      "drawing": "electric.svg",
+      "photo": null
+    },
+    {
+      "name": "Low Tide Bass",
+      "category": "guitars",
+      "brand": "North Fret",
+      "price": 5100000,
+      "stock": 3,
+      "description": "A four-string bass with a deep, rounded voice and a comfortable weight.",
+      "drawing": "bass.svg",
+      "photo": null
+    },
+    {
+      "name": "Parlour 88 Digital Piano",
+      "category": "keyboards",
+      "brand": "Registan",
+      "price": 9400000,
+      "stock": 2,
+      "description": "88 weighted keys that push back like a real piano. Headphone socket included.",
+      "drawing": "piano.svg",
+      "photo": null
+    },
+    {
+      "name": "Silk Road Synth",
+      "category": "keyboards",
+      "brand": "Samar Audio",
+      "price": 6300000,
+      "stock": 5,
+      "description": "A 37-key synthesiser with a knob for everything. Made for experimenting.",
+      "drawing": "synth.svg",
+      "photo": null
+    },
+    {
+      "name": "Pocket 25 MIDI Keys",
+      "category": "keyboards",
+      "brand": "Samar Audio",
+      "price": 950000,
+      "stock": 14,
+      "description": "A small USB keyboard that plays the instruments inside your computer.",
+      "drawing": "midi.svg",
+      "photo": null
+    },
+    {
+      "name": "Rooftop Five-Piece Kit",
+      "category": "drums",
+      "brand": "Registan",
+      "price": 7800000,
+      "stock": 2,
+      "description": "Bass drum, snare, three toms and cymbals. Everything for a first band.",
+      "drawing": "drumkit.svg",
+      "photo": null
+    },
+    {
+      "name": "Teahouse Cajon",
+      "category": "drums",
+      "brand": "Chinar",
+      "price": 890000,
+      "stock": 8,
+      "description": "A wooden box drum you sit on. Quiet enough for a flat, lively enough for a gig.",
+      "drawing": "cajon.svg",
+      "photo": null
+    },
+    {
+      "name": "Brass Ring Snare",
+      "category": "drums",
+      "brand": "Registan",
+      "price": 1600000,
+      "stock": 5,
+      "description": "A 14-inch snare with a crisp crack and adjustable snare wires.",
+      "drawing": "snare.svg",
+      "photo": null
+    },
+    {
+      "name": "Warm Wound Strings",
+      "category": "accessories",
+      "brand": "North Fret",
+      "price": 120000,
+      "stock": 40,
+      "description": "A set of six phosphor bronze strings for acoustic guitar.",
+      "drawing": "strings.svg",
+      "photo": null
+    },
+    {
+      "name": "Apricot Pick Tin",
+      "category": "accessories",
+      "brand": "Chinar",
+      "price": 45000,
+      "stock": 60,
+      "description": "Twelve picks in three thicknesses, kept in a small tin.",
+      "drawing": "picks.svg",
+      "photo": null
+    },
+    {
+      "name": "Studio Closed Headphones",
+      "category": "accessories",
+      "brand": "Samar Audio",
+      "price": 780000,
+      "stock": 11,
+      "description": "Closed-back headphones for practising late without waking anyone.",
+      "drawing": "headphones.svg",
+      "photo": null
+    },
+    {
+      "name": "Folding Keyboard Stand",
+      "category": "accessories",
+      "brand": "Registan",
+      "price": 340000,
+      "stock": 0,
+      "description": "A sturdy X-shaped stand that folds flat. Adjusts to five heights.",
+      "drawing": "stand.svg",
+      "photo": null
+    }
+  ]
+}

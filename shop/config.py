@@ -6,9 +6,24 @@ from dotenv import load_dotenv
 load_dotenv()  # copies the lines in .env into the environment
 
 
+def database_url(raw_url):
+    """Tell SQLAlchemy to use the psycopg (version 3) driver."""
+    for prefix in ("postgres://", "postgresql://"):
+        if raw_url.startswith(prefix):
+            return "postgresql+psycopg://" + raw_url[len(prefix):]
+    return raw_url
+
+
 def load_config():
     """Build the settings dictionary. Stops early if a secret is missing."""
     secret_key = os.environ.get("SECRET_KEY")
-    if not secret_key:
-        raise RuntimeError("SECRET_KEY must be set. See .env.example.")
-    return {"SECRET_KEY": secret_key}
+    db_url = os.environ.get("DATABASE_URL")
+    if not secret_key or not db_url:
+        raise RuntimeError("SECRET_KEY and DATABASE_URL must be set. See .env.example.")
+
+    return {
+        "SECRET_KEY": secret_key,
+        "SQLALCHEMY_DATABASE_URI": database_url(db_url),
+        # Check a database connection still works before using it
+        "SQLALCHEMY_ENGINE_OPTIONS": {"pool_pre_ping": True},
+    }

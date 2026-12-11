@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }}{% endblock %}
+{% block content %}
+<article class="product">
+  <div class="bench large {{ 'photo' if product.photo }}"><img src="{{ product.image_url }}" alt="{{ product.name }}"></div>
+  <div>
+    <p class="brand">{{ product.brand.name }} · {{ product.category.name }} · New</p>
+    <h1>{{ product.name }}</h1>
+    <p class="tag">{{ product.price|som }}</p>
+    <p>{{ product.description }}</p>
+    <p class="stock {{ 'out' if product.stock == 0 }}">{{ 'Sold out' if product.stock == 0 else 'In stock: ' ~ product.stock }}</p>
+  </div>
+</article>
+{% endblock %}

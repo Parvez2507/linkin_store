@@ -2,7 +2,7 @@
 
 {% macro product_card(product) %}
 <article class="card">
-  <a href="#">
+  <a href="{{ url_for('store.product_page', product_id=product.id) }}">
     <div class="bench {{ 'photo' if product.photo }}"><img src="{{ product.image_url }}" alt="{{ product.name }}"></div>
     <p class="brand">{{ product.brand.name }}</p>
     <h3>{{ product.name }}</h3>
