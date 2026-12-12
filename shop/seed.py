@@ -6,6 +6,7 @@ This happens by itself when the site starts. You can also run it by hand:
     flask --app app init-db --reset  ERASE everything first
 """
 import json
+import os
 import re
 from pathlib import Path
 from types import SimpleNamespace
@@ -16,13 +17,23 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.exc import OperationalError
 
 from .extensions import db
-from .models import Brand, Category, Product
+from .models import Brand, Category, Product, User
 from .services import make_photo, set_photo
 
 
 CATALOG_FOLDER = Path(__file__).resolve().parent.parent / "seed_catalog"
 CATALOG_FILE = CATALOG_FOLDER / "catalog.json"  # the shop's starting products, as plain text
 PHOTO_FOLDER = CATALOG_FOLDER / "photos"        # their photos
+
+
+def add_user(name, email, password_variable, is_admin):
+    """Passwords come from .env, so none are written in the code."""
+    password = os.environ.get(password_variable, "")
+    if len(password) < 8:
+        raise click.ClickException(f"Set {password_variable} (8+ characters) in .env")
+    user = User(name=name, email=email, is_admin=is_admin)
+    user.set_password(password)
+    db.session.add(user)
 
 
 def read_catalog():
@@ -46,9 +57,17 @@ def seed_products():
     db.session.commit()
 
 
+def seed_accounts():
+    """The staff account and one demo customer. Their passwords come from .env."""
+    add_user("Shop Admin", "admin@linkin.example", "SEED_ADMIN_PASSWORD", True)
+    add_user("Demo Customer", "demo@linkin.example", "SEED_DEMO_PASSWORD", False)
+    db.session.commit()
+
+
 def seed_data():
     """Everything a new shop starts with."""
     seed_products()
+    seed_accounts()
 
 
 def export_catalog():
@@ -126,6 +145,9 @@ def prepare_database(app):
         if db.session.scalar(select(Category.id).limit(1)) is None:
             seed_products()
             click.echo("Tables created and demo data added.")
+        if db.session.scalar(select(User.id).limit(1)) is None:
+            seed_accounts()
+            click.echo("Staff and demo accounts added.")
 
 
 def register_commands(app):

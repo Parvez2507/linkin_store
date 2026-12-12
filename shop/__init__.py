@@ -1,26 +1,34 @@
 """The "application factory": builds the Flask app and plugs all the parts in."""
+import logging
 
 from flask import Flask, jsonify, render_template, request
+from flask_wtf.csrf import CSRFError
 from sqlalchemy import text
 from werkzeug.exceptions import HTTPException
 
 from .config import load_config
-from .extensions import db
+from .extensions import csrf, db
 
 
 def create_app(test_config=None):
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     app = Flask(__name__)
     app.config.update(test_config or load_config())
 
     db.init_app(app)
+    csrf.init_app(app)
 
-    from .routes import api, store
+    from .auth_helpers import load_current_user
+    from .middleware import register_middleware
+    from .routes import account, api, auth, store
     from .seed import register_commands
 
-    for module in (store, api):
+    for module in (store, auth, account, api):
         app.register_blueprint(module.bp)
     register_commands(app)
 
+    register_middleware(app)
+    app.before_request(load_current_user)
 
     @app.template_filter("som")
     def som(amount):
@@ -42,5 +50,9 @@ def create_app(test_config=None):
     @app.errorhandler(HTTPException)
     def http_error(error):
         return error_response(error.code, error.description)
+
+    @app.errorhandler(CSRFError)
+    def csrf_error(error):
+        return error_response(400, "Your form expired. Go back, refresh the page and try again.")
 
     return app

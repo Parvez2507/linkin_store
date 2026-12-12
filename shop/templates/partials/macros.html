@@ -11,3 +11,11 @@
   <p class="stock {{ 'out' if product.stock == 0 }}">{{ 'Sold out' if product.stock == 0 else 'In stock: ' ~ product.stock }}</p>
 </article>
 {% endmacro %}
+
+{% macro field(f) %}
+<div class="field">
+  {{ f.label }}
+  {{ f(rows=5) if f.type == 'TextAreaField' else f() }}
+  {% for error in f.errors %}<p class="error-text">{{ error }}</p>{% endfor %}
+</div>
+{% endmacro %}

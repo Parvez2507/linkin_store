@@ -1,2 +1,80 @@
 // Plain JavaScript. The shop still works if this file fails to load.
 
+// 3. Client-side validation: check the form in the browser BEFORE sending it.
+// This only saves the user a trip to the server. The server checks everything again,
+// because anyone can switch JavaScript off or send requests without our page.
+function digitsOnly(text) { return text.replace(/\D/g, ""); }
+
+// Our own rules, on top of the ones in the HTML (required, minlength, maxlength, type=email)
+function customRule(input) {
+  const value = input.value;
+  if (input.required && value.trim() === "" && input.type !== "file") return "Please fill in this field.";
+  if (input.id === "confirm") {
+    const password = document.getElementById("password");
+    if (password && value !== password.value) return "Passwords do not match.";
+  }
+  if (input.id === "phone" && value && !/^\+?[0-9 ()-]{7,20}$/.test(value)) return input.dataset.hint;
+  if (input.id === "card_number" && value && digitsOnly(value).length !== 16) return input.dataset.hint;
+  if (input.type === "file" && input.files.length) {
+    const file = input.files[0];
+    if (file.size > 5 * 1024 * 1024) return "The photo is bigger than 5 MB.";
+    if (!/\.(jpe?g|png|webp)$/i.test(file.name)) return "Only JPG, PNG or WEBP photos.";
+  }
+  return "";
+}
+
+// Turn the browser's technical reason into a plain sentence
+function problemWith(input) {
+  const custom = customRule(input);
+  if (custom) return custom;
+  const v = input.validity;
+  if (v.valueMissing) return "Please fill in this field.";
+  if (v.typeMismatch) return "Enter a valid email, like name@example.com.";
+  if (v.tooShort) return `Use at least ${input.minLength} characters (now ${input.value.length}).`;
+  if (v.tooLong) return `Use at most ${input.maxLength} characters.`;
+  if (v.rangeUnderflow) return `The smallest allowed value is ${input.min}.`;
+  if (v.rangeOverflow) return `The largest allowed value is ${input.max}.`;
+  if (v.badInput) return "Enter a number.";
+  return "";
+}
+
+function showProblem(input, text) {
+  const holder = input.closest(".field") || input.parentElement;
+  let note = holder.querySelector("[data-js-error]");
+  if (text && !note) {
+    note = document.createElement("p");
+    note.className = "error-text";
+    note.dataset.jsError = "";
+    holder.appendChild(note);
+  }
+  if (note) text ? (note.textContent = text) : note.remove();
+  input.setAttribute("aria-invalid", text ? "true" : "false");
+}
+
+document.querySelectorAll("form").forEach((form) => {
+  const inputs = [...form.querySelectorAll(".field input, .field textarea, .field select")]
+    .filter((input) => input.type !== "hidden");
+  if (inputs.length === 0) return;
+
+  inputs.forEach((input) => {
+    input.addEventListener("blur", () => showProblem(input, problemWith(input)));
+    input.addEventListener("input", () => {
+      if (input.getAttribute("aria-invalid") === "true") showProblem(input, problemWith(input));
+    });
+  });
+
+  form.noValidate = true;  // we show the messages ourselves (works with JavaScript only)
+  form.addEventListener("submit", (event) => {
+    let first = null;
+    inputs.forEach((input) => {
+      if (input.closest("[hidden]")) return;  // e.g. the new-brand box while it is hidden
+      const text = problemWith(input);
+      showProblem(input, text);
+      if (text && !first) first = input;
+    });
+    if (first) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+});

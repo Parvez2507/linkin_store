@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import field %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<section class="panel narrow">
+  <h1>Log in</h1>
+  <form method="post">
+    {{ form.hidden_tag() }}
+    {{ field(form.email) }}{{ field(form.password) }}
+    {{ form.submit(class="button") }}
+  </form>
+  <p>New here? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
+</section>
+{% endblock %}
