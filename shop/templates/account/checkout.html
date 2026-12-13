@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import field %}
+{% block title %}Checkout{% endblock %}
+{% block content %}
+<h1>Checkout</h1>
+<div class="split">
+  <form class="panel" method="post">
+    <h2>Delivery details</h2>
+    {{ form.hidden_tag() }}
+    {{ field(form.full_name) }}{{ field(form.phone) }}{{ field(form.city) }}{{ field(form.address) }}
+    <h2>Payment</h2>
+    <p class="flash info">Pretend money only. Never type a real card number.<br>
+      Your demo card: <strong>{{ g.user.card.number }}</strong>, balance {{ g.user.card.balance|som }}.</p>
+    {{ field(form.card_number) }}
+    {{ form.submit(class="button") }}
+  </form>
+  <aside class="panel receipt">
+    <h2>Your order</h2>
+    <ul>{% for i in items %}<li><span>{{ i.quantity }} × {{ i.product.name }}</span><span>{{ i.line_total|som }}</span></li>{% endfor %}</ul>
+    <p class="tag">Total {{ total|som }}</p>
+    {% if total > g.user.card.balance %}<p class="error-text">Not enough money on your card.</p>{% endif %}
+  </aside>
+</div>
+{% endblock %}

@@ -1,5 +1,48 @@
 // Plain JavaScript. The shop still works if this file fails to load.
 
+// 1. Ask "are you sure?" before deleting or cancelling
+document.querySelectorAll("form[data-confirm]").forEach((form) => {
+  form.addEventListener("submit", (event) => {
+    if (!window.confirm(form.dataset.confirm)) event.preventDefault();
+  });
+});
+
+// Show a short message at the top of the page
+function showMessage(text, kind) {
+  const note = document.createElement("p");
+  note.className = "flash " + kind;
+  note.textContent = text; // textContent never runs HTML, so it is safe from XSS
+  document.getElementById("messages").replaceChildren(note);
+  note.scrollIntoView({ block: "nearest" });
+}
+
+// 2. Add to cart without reloading the page, using our JSON API
+async function addToCart(productId) {
+  const token = document.querySelector('meta[name="csrf-token"]').content;
+  try {
+    const response = await fetch(`/api/cart/${productId}`, {
+      method: "POST",
+      headers: { "X-CSRFToken": token },
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      showMessage(data.error, "error");
+      return;
+    }
+    document.getElementById("cart-count").textContent = data.count;
+    showMessage("Added to your cart.", "success");
+  } catch (error) {
+    showMessage("Could not reach the shop. Please try again.", "error");
+  }
+}
+
+document.querySelectorAll("form[data-add-to-cart]").forEach((form) => {
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    addToCart(form.dataset.addToCart);
+  });
+});
+
 // 3. Client-side validation: check the form in the browser BEFORE sending it.
 // This only saves the user a trip to the server. The server checks everything again,
 // because anyone can switch JavaScript off or send requests without our page.

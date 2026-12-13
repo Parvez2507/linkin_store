@@ -1,7 +1,25 @@
 {% extends "base.html" %}
-{% block title %}My account{% endblock %}
+{% from "partials/macros.html" import money_table %}
+{% block title %}My orders and card{% endblock %}
 {% block content %}
-<h1>{{ g.user.name }}</h1>
+<h1>{{ g.user.name }}'s orders</h1>
 <p>{{ g.user.email }}</p>
-<p class="hand big">Your orders will appear here soon.</p>
+<div class="bank-card">
+  <p>Demo card</p>
+  <p class="number">{{ g.user.card.number }}</p>
+  <p class="balance">{{ g.user.card.balance|som }}</p>
+</div>
+<h2>Orders</h2>
+{% for order in orders %}
+  <a class="panel order-row" href="{{ url_for('account.order_page', order_id=order.id) }}">
+    <strong>Order #{{ order.id }}</strong>
+    <span>{{ order.created_at|local('%d %b %Y') }}</span>
+    <span class="status {{ order.status }}">{{ order.status_label }}</span>
+    <span>{{ order.total|som }}</span>
+  </a>
+{% else %}
+  <p class="hand big">No orders yet.</p>
+{% endfor %}
+<h2>Card history</h2>
+{{ money_table(payments, g.user.card) }}
 {% endblock %}

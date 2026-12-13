@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Cart{% endblock %}
+{% block content %}
+<h1>Your cart</h1>
+{% for item in items %}
+  <div class="cart-row">
+    <img src="{{ item.product.image_url }}" alt="">
+    <div>
+      <a href="{{ url_for('store.product_page', product_id=item.product_id) }}">{{ item.product.name }}</a>
+      <p>{{ item.product.price|som }} each</p>
+    </div>
+    <form method="post" action="{{ url_for('account.cart_update', product_id=item.product_id) }}">
+      {{ empty.csrf_token }}
+      <label for="q{{ item.product_id }}">Qty</label>
+      <input id="q{{ item.product_id }}" name="quantity" type="number" min="1" max="99" value="{{ item.quantity }}">
+      <button class="button small">Update</button>
+    </form>
+    <strong>{{ item.line_total|som }}</strong>
+    <form method="post" action="{{ url_for('account.cart_remove', product_id=item.product_id) }}">
+      {{ empty.csrf_token }}<button class="link">Remove</button>
+    </form>
+  </div>
+{% endfor %}
+{% if items %}
+  <p class="tag">Total {{ total|som }}</p>
+  <a class="button" href="{{ url_for('account.checkout') }}">Go to checkout</a>
+{% else %}
+  <p class="hand big">Your cart is empty.</p>
+  <a class="button" href="{{ url_for('store.catalogue') }}">Find something to play</a>
+{% endif %}
+{% endblock %}

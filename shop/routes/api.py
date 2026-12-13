@@ -8,12 +8,16 @@ from flask_wtf.csrf import generate_csrf
 from sqlalchemy import select
 from werkzeug.datastructures import MultiDict
 
-from ..auth_helpers import log_in
+from ..auth_helpers import admin_required, log_in, login_required
 from ..extensions import db
-from ..forms import LoginForm
+from ..forms import CheckoutForm, LoginForm, QuantityForm, StatusForm
 from ..middleware import clear_failures, record_failure, too_many_failures
-from ..models import Category, Product
-from ..services import search_products
+from ..models import Category, Order, Product
+from ..services import (add_to_cart, cancel_by_customer, cart_items, change_status,
+                        confirm_received, delete_order, payments_for,
+                        place_order, remove_from_cart, search_products,
+                        set_quantity, ShopError)
+from .account import delivery_data
 from .auth import find_user
 
 
@@ -39,6 +43,29 @@ def validate(form_class, data, prepare=None):
         response.status_code = 400
         abort(response)
     return form
+
+
+@bp.errorhandler(ShopError)
+def shop_error(error):
+    return jsonify(error=str(error)), 409  # 409 = clashes with the current state
+
+
+def visible_order(order_id):
+    """Customers see their own orders; staff see all."""
+    order = db.get_or_404(Order, order_id)
+    if order.user_id != g.user.id and not g.user.is_admin:
+        abort(404)
+    return order
+
+
+def cart_json():
+    items = cart_items(g.user)
+    return jsonify(
+        items=[{"product_id": i.product_id, "name": i.product.name, "quantity": i.quantity,
+                "line_total": i.line_total} for i in items],
+        count=sum(i.quantity for i in items),
+        total=sum(i.line_total for i in items),
+    )
 
 # ---------- login (for testing the API with a tool such as Postman) ----------
 
@@ -78,3 +105,90 @@ def products():
 @bp.get("/products/<int:product_id>")
 def product(product_id):
     return jsonify(db.get_or_404(Product, product_id).to_dict())
+
+# ---------- cart ----------
+
+@bp.get("/cart")
+@login_required
+def cart():
+    return cart_json()
+
+
+@bp.post("/cart/<int:product_id>")
+@login_required
+def cart_add(product_id):
+    add_to_cart(g.user, db.get_or_404(Product, product_id))
+    return cart_json(), 201
+
+
+@bp.patch("/cart/<int:product_id>")
+@login_required
+def cart_update(product_id):
+    item = db.get_or_404(Product, product_id)
+    form = validate(QuantityForm, read_json())
+    set_quantity(g.user, item, form.quantity.data)
+    return cart_json()
+
+
+@bp.delete("/cart/<int:product_id>")
+@login_required
+def cart_delete(product_id):
+    remove_from_cart(g.user, product_id)
+    return cart_json()
+
+# ---------- money ----------
+
+@bp.get("/wallet")
+@login_required
+def wallet():
+    card = g.user.card
+    return jsonify(card_number=card.number, balance=card.balance,
+                   payments=[p.to_dict() for p in payments_for(card)])
+
+# ---------- orders ----------
+
+@bp.get("/orders")
+@login_required
+def orders():
+    query = select(Order).order_by(Order.id.desc())
+    if not g.user.is_admin:
+        query = query.where(Order.user_id == g.user.id)
+    return jsonify([o.to_dict() for o in db.session.scalars(query)])
+
+
+@bp.post("/orders")
+@login_required
+def order_create():
+    form = validate(CheckoutForm, read_json())
+    new_order = place_order(g.user, delivery_data(form), form.card_number.data)
+    return jsonify(new_order.to_dict()), 201
+
+
+@bp.get("/orders/<int:order_id>")
+@login_required
+def order(order_id):
+    return jsonify(visible_order(order_id).to_dict())
+
+
+@bp.patch("/orders/<int:order_id>")
+@login_required
+def order_update(order_id):
+    """Staff change the status. A customer may only cancel."""
+    existing = visible_order(order_id)
+    form = validate(StatusForm, read_json())
+    if g.user.is_admin:
+        change_status(existing, form.status.data)
+    elif form.status.data == "cancelled":
+        cancel_by_customer(existing)
+    elif form.status.data == "delivered":
+        confirm_received(existing)
+    else:
+        abort(403, "Customers can only cancel an order or confirm they received it.")
+    return jsonify(existing.to_dict())
+
+
+@bp.delete("/orders/<int:order_id>")
+@admin_required
+def order_remove(order_id):
+    delete_order(db.get_or_404(Order, order_id))
+    return "", 204

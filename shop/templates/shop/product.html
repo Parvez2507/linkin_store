@@ -9,6 +9,18 @@
     <p class="tag">{{ product.price|som }}</p>
     <p>{{ product.description }}</p>
     <p class="stock {{ 'out' if product.stock == 0 }}">{{ 'Sold out' if product.stock == 0 else 'In stock: ' ~ product.stock }}</p>
+    {% if product.stock > 0 %}
+      {% if g.user and g.user.is_admin %}
+        <p>Staff accounts cannot buy.</p>
+      {% elif g.user %}
+        <form method="post" action="{{ url_for('account.cart_add', product_id=product.id) }}" data-add-to-cart="{{ product.id }}">
+          {{ empty.csrf_token }}
+          <button class="button">Add to cart</button>
+        </form>
+      {% else %}
+        <a class="button" href="{{ url_for('auth.login', next=request.path) }}">Log in to buy</a>
+      {% endif %}
+    {% endif %}
   </div>
 </article>
 {% endblock %}

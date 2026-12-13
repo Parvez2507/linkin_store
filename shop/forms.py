@@ -1,7 +1,10 @@
 """Server-side rules for every form. The API uses the same rules."""
 from flask_wtf import FlaskForm
-from wtforms import EmailField, PasswordField, StringField, SubmitField
-from wtforms.validators import DataRequired, Email, EqualTo, Length, ValidationError
+from wtforms import EmailField, IntegerField, PasswordField, SelectField, StringField, SubmitField
+from wtforms.validators import (DataRequired, Email, EqualTo, InputRequired, Length, NumberRange,
+                                Regexp, ValidationError)
+
+from .models import ORDER_STATUSES, STATUS_LABELS
 
 
 def strip(value):
@@ -41,3 +44,33 @@ class LoginForm(FlaskForm):
     email = text_field("Email", 5, 120, field=EmailField, extra=[Email()])
     password = PasswordField("Password", validators=[DataRequired(), Length(max=128)])
     submit = SubmitField("Log in")
+
+
+class DeliveryForm(FlaskForm):
+    full_name = text_field("Full name", 2, 80)
+    phone = text_field("Phone, for example +998 90 123 45 67", 7, 20,
+                       extra=[Regexp(r"^\+?[0-9 ()-]{7,20}$", message="Use digits only.")],
+                       hint="Use digits only, for example +998 90 123 45 67.")
+    city = text_field("City", 2, 60)
+    address = text_field("Street, house, flat", 5, 200)
+    submit = SubmitField("Save delivery details")
+
+
+class CheckoutForm(DeliveryForm):
+    card_number = text_field("Your card number", 16, 19,
+                             extra=[Regexp(r"^[0-9 ]+$", message="Use digits only.")],
+                             hint="Type the 16 digits of your card.")
+    submit = SubmitField("Pay and place order")
+
+
+class QuantityForm(FlaskForm):
+    quantity = IntegerField("Quantity",
+                            validators=[InputRequired(), NumberRange(min=1, max=99)])
+
+
+class StatusForm(FlaskForm):
+    status = SelectField("Status", choices=[(s, STATUS_LABELS[s]) for s in ORDER_STATUSES])
+
+
+class EmptyForm(FlaskForm):
+    """For buttons such as Delete: it only carries the CSRF token."""

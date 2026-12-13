@@ -19,3 +19,44 @@
   {% for error in f.errors %}<p class="error-text">{{ error }}</p>{% endfor %}
 </div>
 {% endmacro %}
+
+{% macro progress(order) %}
+{% if order.status != 'cancelled' %}
+<ol class="progress" aria-label="Delivery status">
+  {% set steps = ['placed', 'accepted', 'shipped', 'delivered'] %}
+  {% for step in steps %}
+    <li class="{{ 'done' if steps.index(order.status) >= loop.index0 }}">{{ STATUS_LABELS[step] }}</li>
+  {% endfor %}
+</ol>
+{% endif %}
+<ul class="history">
+  {% for e in order.events %}<li>{{ e.created_at|local('%d %b %Y, %H:%M') }}: {{ STATUS_LABELS[e.status] }}</li>{% endfor %}
+</ul>
+{% endmacro %}
+
+{% macro money_table(payments, card) %}
+<div class="table-wrap"><table>
+  <thead><tr><th>When</th><th>What</th><th>Order</th><th>Amount</th></tr></thead>
+  <tbody>
+  {% for p in payments %}
+    <tr><td>{{ p.created_at|local('%d %b, %H:%M') }}</td><td>{{ p.kind|title }}</td>
+        <td>{{ '#' ~ p.order_id if p.order_id else 'deleted' }}</td>
+        <td class="{{ 'money-in' if p.to_card_id == card.id else 'money-out' }}">{{ '+' if p.to_card_id == card.id else '−' }}{{ p.amount|som }}</td></tr>
+  {% else %}<tr><td colspan="4">No payments yet.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% endmacro %}
+
+{% macro order_lines(order) %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Item</th><th>Price</th><th>Qty</th><th>Total</th></tr></thead>
+  <tbody>
+    {% for item in order.items %}
+    <tr><td>{{ item.product_name }}</td><td>{{ item.unit_price|som }}</td>
+        <td>{{ item.quantity }}</td><td>{{ (item.unit_price * item.quantity)|som }}</td></tr>
+    {% endfor %}
+  </tbody>
+  <tfoot><tr><th colspan="3">Order total</th><th>{{ order.total|som }}</th></tr></tfoot>
+</table></div>
+<p><strong>Deliver to:</strong> {{ order.full_name }}, {{ order.address }}, {{ order.city }}. Phone {{ order.phone }}.</p>
+{% endmacro %}

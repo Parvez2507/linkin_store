@@ -3,6 +3,7 @@ from flask import Blueprint, render_template, request, Response
 from sqlalchemy import select
 
 from ..extensions import db
+from ..forms import EmptyForm
 from ..models import Brand, Category, Product, ProductImage
 from ..services import search_products
 
@@ -38,4 +39,5 @@ def product_photo(product_id):
 
 @bp.get("/product/<int:product_id>")
 def product_page(product_id):
-    return render_template("shop/product.html", product=db.get_or_404(Product, product_id))
+    return render_template("shop/product.html", product=db.get_or_404(Product, product_id),
+                           empty=EmptyForm())

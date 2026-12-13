@@ -8,6 +8,7 @@ from ..extensions import db
 from ..forms import LoginForm, RegisterForm
 from ..middleware import clear_failures, record_failure, too_many_failures
 from ..models import User
+from ..services import create_card
 
 bp = Blueprint("auth", __name__)
 
@@ -30,6 +31,7 @@ def register():
     if form.validate_on_submit():
         user = User(name=form.name.data, email=form.email.data.lower())
         user.set_password(form.password.data)
+        create_card(user)  # demo money to shop with
         db.session.add(user)
         try:
             db.session.commit()

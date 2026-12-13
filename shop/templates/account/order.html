@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import order_lines, progress %}
+{% block title %}Order {{ order.id }}{% endblock %}
+{% block content %}
+<h1>Order #{{ order.id }} <span class="status {{ order.status }}">{{ order.status_label }}</span></h1>
+{{ progress(order) }}
+{{ order_lines(order) }}
+{% if order.status == 'delivered' %}
+  <p>Delivered. You can now review:
+    {% for item in order.items if item.product_id %}<a href="{{ url_for('store.product_page', product_id=item.product_id) }}#reviews">{{ item.product_name }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>
+{% endif %}
+{% if order.status == 'shipped' %}
+  <form method="post" action="{{ url_for('account.order_received', order_id=order.id) }}">
+    {{ empty.csrf_token }}<button class="button">I received my order</button>
+  </form>
+{% endif %}
+{% if order.status == 'placed' %}
+  <div class="actions">
+    <a class="button" href="{{ url_for('account.order_edit', order_id=order.id) }}">Change delivery details</a>
+    <form method="post" action="{{ url_for('account.order_cancel', order_id=order.id) }}" data-confirm="Cancel this order?">
+      {{ empty.csrf_token }}<button class="button danger">Cancel order</button>
+    </form>
+  </div>
+{% endif %}
+<p><a href="{{ url_for('account.profile') }}">Back to my orders</a></p>
+{% endblock %}

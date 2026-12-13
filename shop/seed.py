@@ -17,9 +17,8 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.exc import OperationalError
 
 from .extensions import db
-from .models import Brand, Category, Product, User
-from .services import make_photo, set_photo
-
+from .models import Brand, Card, Category, Product, User
+from .services import create_card, make_photo, set_photo
 
 CATALOG_FOLDER = Path(__file__).resolve().parent.parent / "seed_catalog"
 CATALOG_FILE = CATALOG_FOLDER / "catalog.json"  # the shop's starting products, as plain text
@@ -33,6 +32,7 @@ def add_user(name, email, password_variable, is_admin):
         raise click.ClickException(f"Set {password_variable} (8+ characters) in .env")
     user = User(name=name, email=email, is_admin=is_admin)
     user.set_password(password)
+    create_card(user)
     db.session.add(user)
 
 
@@ -148,6 +148,8 @@ def prepare_database(app):
         if db.session.scalar(select(User.id).limit(1)) is None:
             seed_accounts()
             click.echo("Staff and demo accounts added.")
+        elif db.session.scalar(select(Card.id).limit(1)) is None:
+            click.echo("WARNING: old database. Run:  flask --app app init-db --reset")
 
 
 def register_commands(app):
