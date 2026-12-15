@@ -15,6 +15,8 @@ def create_app(test_config=None):
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     app = Flask(__name__)
     app.config.update(test_config or load_config())
+    app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024  # refuse uploads over 5 MB
+
 
     db.init_app(app)
     csrf.init_app(app)
@@ -22,10 +24,10 @@ def create_app(test_config=None):
     from .auth_helpers import load_current_user
     from .middleware import register_middleware
     from .models import STATUS_LABELS, CartItem
-    from .routes import account, api, auth, store
+    from .routes import account, admin, api, auth, store
     from .seed import register_commands
 
-    for module in (store, auth, account, api):
+    for module in (store, auth, account, admin, api):
         app.register_blueprint(module.bp)
     register_commands(app)
 

@@ -7,13 +7,13 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from .extensions import db
 
-
 ORDER_STATUSES = ["placed", "accepted", "shipped", "delivered", "cancelled"]
 # What people read on screen
 STATUS_LABELS = {"placed": "Waiting for the shop", "accepted": "Accepted by the shop",
                  "shipped": "On the way", "delivered": "Delivered", "cancelled": "Cancelled"}
 # An order only moves forward, one step at a time
 NEXT_STATUS = {"placed": "accepted", "accepted": "shipped", "shipped": "delivered"}
+
 DEMO_CARD_NUMBER = "0000 1111 2222 3333"  # invented: every demo card shows this number
 STARTING_BALANCE = 30_000_000             # so'm given to each new customer
 
@@ -71,6 +71,9 @@ class Product(db.Model):
     category = db.relationship("Category")
     photo = db.relationship("ProductImage", uselist=False, cascade="all, delete-orphan")
     brand = db.relationship("Brand")
+    reviews = db.relationship("Review", back_populates="product",
+                              cascade="all, delete-orphan",
+                              order_by="Review.created_at.desc()")
 
     @property
     def image_url(self):
@@ -216,3 +219,25 @@ class Payment(db.Model):
     def to_dict(self):
         return {"id": self.id, "order_id": self.order_id, "kind": self.kind,
                 "amount": self.amount, "created_at": self.created_at.isoformat()}
+
+
+class Review(db.Model):
+    __tablename__ = "reviews"
+    __table_args__ = (
+        UniqueConstraint("user_id", "product_id", name="one_review_each"),
+        CheckConstraint("rating BETWEEN 1 AND 5", name="rating_range"),
+    )
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    product_id = db.Column(db.Integer, db.ForeignKey("products.id", ondelete="CASCADE"),
+                           nullable=False)
+    rating = db.Column(db.Integer, nullable=False)
+    comment = db.Column(db.String(600), nullable=False)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=now)
+
+    user = db.relationship("User")
+    product = db.relationship("Product", back_populates="reviews")
+
+    def to_dict(self):
+        return {"id": self.id, "author": self.user.name, "rating": self.rating,
+                "comment": self.comment, "created_at": self.created_at.isoformat()}

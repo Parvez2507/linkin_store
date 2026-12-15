@@ -3,25 +3,26 @@
 GET = read, POST = create, PUT/PATCH = change, DELETE = remove.
 Anything that changes data needs the X-CSRFToken header.
 """
-from flask import abort, Blueprint, current_app, g, jsonify, request
+from flask import Blueprint, abort, current_app, g, jsonify, request
 from flask_wtf.csrf import generate_csrf
 from sqlalchemy import select
 from werkzeug.datastructures import MultiDict
 
 from ..auth_helpers import admin_required, log_in, login_required
 from ..extensions import db
-from ..forms import CheckoutForm, LoginForm, QuantityForm, StatusForm
 from ..middleware import clear_failures, record_failure, too_many_failures
-from ..models import Category, Order, Product
-from ..services import (add_to_cart, cancel_by_customer, cart_items, change_status,
-                        confirm_received, delete_order, payments_for,
-                        place_order, remove_from_cart, search_products,
-                        set_quantity, ShopError)
+from ..forms import CheckoutForm, LoginForm, ProductForm, QuantityForm, ReviewForm, StatusForm
+from ..models import Category, Order, Product, Review
+from ..services import (ShopError, add_to_cart, cancel_by_customer, cart_items, change_status, confirm_received,
+                        delete_order, has_received, payments_for, place_order,
+                        remove_from_cart, search_products, set_quantity)
 from .account import delivery_data
+from .admin import fill_choices, save_product
 from .auth import find_user
-
+from .store import user_review
 
 bp = Blueprint("api", __name__, url_prefix="/api")
+
 
 # ---------- helpers ----------
 
@@ -67,6 +68,7 @@ def cart_json():
         total=sum(i.line_total for i in items),
     )
 
+
 # ---------- login (for testing the API with a tool such as Postman) ----------
 
 @bp.get("/csrf-token")
@@ -89,6 +91,7 @@ def login():
     g.pop("csrf_token", None)
     return jsonify(name=user.name, is_admin=user.is_admin, csrf_token=generate_csrf())
 
+
 # ---------- products ----------
 
 @bp.get("/categories")
@@ -105,6 +108,56 @@ def products():
 @bp.get("/products/<int:product_id>")
 def product(product_id):
     return jsonify(db.get_or_404(Product, product_id).to_dict())
+
+
+@bp.post("/products")
+@admin_required
+def product_create():
+    form = validate(ProductForm, read_json(), prepare=fill_choices)
+    new_product = Product()
+    save_product(form, new_product)
+    return jsonify(new_product.to_dict()), 201
+
+
+@bp.put("/products/<int:product_id>")
+@admin_required
+def product_update(product_id):
+    existing = db.get_or_404(Product, product_id)
+    form = validate(ProductForm, read_json(), prepare=fill_choices)
+    save_product(form, existing)
+    return jsonify(existing.to_dict())
+
+
+@bp.delete("/products/<int:product_id>")
+@admin_required
+def product_remove(product_id):
+    db.session.delete(db.get_or_404(Product, product_id))
+    db.session.commit()
+    return "", 204
+
+
+# ---------- reviews ----------
+
+@bp.get("/products/<int:product_id>/reviews")
+def reviews(product_id):
+    return jsonify([r.to_dict() for r in db.get_or_404(Product, product_id).reviews])
+
+
+@bp.post("/products/<int:product_id>/reviews")
+@login_required
+def review_create(product_id):
+    item = db.get_or_404(Product, product_id)
+    form = validate(ReviewForm, read_json())
+    if not has_received(g.user, item.id):
+        abort(403, "You can review an instrument after it has been delivered to you.")
+    if user_review(item):
+        abort(409, "You have already reviewed this instrument.")
+    review = Review(user_id=g.user.id, product_id=item.id,
+                    rating=form.rating.data, comment=form.comment.data)
+    db.session.add(review)
+    db.session.commit()
+    return jsonify(review.to_dict()), 201
+
 
 # ---------- cart ----------
 
@@ -136,6 +189,7 @@ def cart_delete(product_id):
     remove_from_cart(g.user, product_id)
     return cart_json()
 
+
 # ---------- money ----------
 
 @bp.get("/wallet")
@@ -144,6 +198,7 @@ def wallet():
     card = g.user.card
     return jsonify(card_number=card.number, balance=card.balance,
                    payments=[p.to_dict() for p in payments_for(card)])
+
 
 # ---------- orders ----------
 

@@ -7,6 +7,16 @@ document.querySelectorAll("form[data-confirm]").forEach((form) => {
   });
 });
 
+// 1b. Staff form: the "new brand" box appears only when "+ New brand" is chosen
+const brandList = document.getElementById("brand_id");
+const newBrand = document.getElementById("new_brand");
+if (brandList && newBrand) {
+  const box = newBrand.closest(".field");
+  const update = () => { box.hidden = brandList.value !== "0"; };
+  brandList.addEventListener("change", update);
+  update();
+}
+
 // Show a short message at the top of the page
 function showMessage(text, kind) {
   const note = document.createElement("p");

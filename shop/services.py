@@ -3,15 +3,16 @@ from io import BytesIO
 from time import time_ns
 
 from PIL import Image, ImageOps, UnidentifiedImageError
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 
 from .extensions import db
-from .models import (Brand, Card, CartItem, Category, NEXT_STATUS, Order, OrderEvent, OrderItem,
-                     Payment, Product, ProductImage, STARTING_BALANCE, User)
+from .models import (NEXT_STATUS, STARTING_BALANCE, Brand, CartItem, Card, Category, Order,
+                     OrderEvent, OrderItem, Payment, Product, ProductImage, User)
 
 
 class ShopError(Exception):
     """A rule was broken, e.g. not enough stock. The message is shown to the user."""
+
 
 # ---------- catalogue ----------
 
@@ -46,6 +47,7 @@ def search_products(args):
         query = query.where(Product.price <= max_price)
 
     return db.session.scalars(query).all()
+
 
 # ---------- cart ----------
 
@@ -87,6 +89,7 @@ def remove_from_cart(user, product_id):
         db.session.delete(item)
         db.session.commit()
 
+
 # ---------- money ----------
 
 def create_card(user):
@@ -118,6 +121,7 @@ def payments_for(card):
     return db.session.scalars(
         select(Payment).where(or_(Payment.from_card_id == card.id, Payment.to_card_id == card.id))
         .order_by(Payment.id.desc())).all()
+
 
 # ---------- orders ----------
 
@@ -230,7 +234,19 @@ def delete_order(order):
     db.session.delete(order)
     db.session.commit()
 
-# ---------- product photos ----------
+
+# ---------- reviews ----------
+
+def has_received(user, product_id):
+    """True only if this user bought the product AND it was delivered."""
+    found = db.session.scalar(
+        select(func.count()).select_from(OrderItem).join(Order, OrderItem.order_id == Order.id)
+        .where(Order.user_id == user.id, Order.status == "delivered",
+               OrderItem.product_id == product_id))
+    return found > 0
+
+
+# ---------- product photos and brands ----------
 
 def make_photo(upload):
     """Check an uploaded file really is a picture, crop it to a square and save a clean JPEG."""
@@ -255,3 +271,12 @@ def set_photo(product, data):
         product.photo = ProductImage()
     product.photo.data = data
     product.photo.version = time_ns()
+
+
+def find_or_create_brand(name):
+    brand = db.session.scalar(select(Brand).where(func.lower(Brand.name) == name.lower()))
+    if brand is None:
+        brand = Brand(name=name)
+        db.session.add(brand)
+        db.session.flush()
+    return brand

@@ -1,10 +1,16 @@
 """Server-side rules for every form. The API uses the same rules."""
 from flask_wtf import FlaskForm
-from wtforms import EmailField, IntegerField, PasswordField, SelectField, StringField, SubmitField
-from wtforms.validators import (DataRequired, Email, EqualTo, InputRequired, Length, NumberRange,
-                                Regexp, ValidationError)
+from flask_wtf.file import FileAllowed, FileField
+from wtforms import (BooleanField, EmailField, IntegerField, PasswordField, SelectField, StringField,
+                     SubmitField, TextAreaField)
+from wtforms.validators import (DataRequired, Email, EqualTo, InputRequired, Length,
+                                NumberRange, Regexp, ValidationError)
 
 from .models import ORDER_STATUSES, STATUS_LABELS
+
+# Drawings available for products (files in static/img)
+IMAGES = ["acoustic", "classical", "electric", "bass", "piano", "synth", "midi", "drumkit",
+          "cajon", "snare", "strings", "picks", "headphones", "stand"]
 
 
 def strip(value):
@@ -61,6 +67,36 @@ class CheckoutForm(DeliveryForm):
                              extra=[Regexp(r"^[0-9 ]+$", message="Use digits only.")],
                              hint="Type the 16 digits of your card.")
     submit = SubmitField("Pay and place order")
+
+
+class ReviewForm(FlaskForm):
+    rating = SelectField("Rating", coerce=int,
+                         choices=[(n, f"{n} out of 5") for n in (5, 4, 3, 2, 1)])
+    comment = text_field("What did you think?", 5, 600, field=TextAreaField)
+    submit = SubmitField("Post review")
+
+
+class ProductForm(FlaskForm):
+    name = text_field("Name", 2, 120)
+    description = text_field("Description", 10, 2000, field=TextAreaField)
+    price = IntegerField("Price in so'm",
+                         validators=[InputRequired(), NumberRange(min=1, max=2_000_000_000)])
+    stock = IntegerField("Stock", validators=[InputRequired(), NumberRange(min=0, max=100_000)])
+    photo = FileField("Photo (JPG, PNG or WEBP, up to 5 MB)",
+                      validators=[FileAllowed(["jpg", "jpeg", "png", "webp"],
+                                              "Only JPG, PNG or WEBP.")])
+    remove_photo = BooleanField("Remove the current photo")
+    new_brand = StringField("New brand name", filters=[strip],
+                            validators=[Length(max=50)])
+    image = SelectField("Drawing (shown when there is no photo)", choices=[(f"{n}.svg", n.title()) for n in IMAGES])
+    category_id = SelectField("Category", coerce=int)
+    brand_id = SelectField("Brand", coerce=int)
+    submit = SubmitField("Save product")
+
+    def validate_new_brand(self, field):
+        """A name is needed only when "New brand" is chosen in the brand list."""
+        if self.brand_id.data == 0 and not field.data:
+            raise ValidationError("Type the name of the new brand.")
 
 
 class QuantityForm(FlaskForm):

@@ -16,7 +16,9 @@
     <nav aria-label="Main">
       <a href="{{ url_for('store.catalogue') }}">Shop</a>
       {% if g.user %}
-        {% if not g.user.is_admin %}
+        {% if g.user.is_admin %}
+          <a href="{{ url_for('admin.dashboard') }}">Admin panel</a>
+        {% else %}
           <a href="{{ url_for('account.cart') }}">Cart <b class="badge" id="cart-count">{{ cart_count }}</b></a>
           <a href="{{ url_for('account.profile') }}">My orders and card</a>
         {% endif %}

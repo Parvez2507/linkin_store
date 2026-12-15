@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "partials/macros.html" import field %}
 {% block title %}{{ product.name }}{% endblock %}
 {% block content %}
 <article class="product">
@@ -6,12 +7,13 @@
   <div>
     <p class="brand">{{ product.brand.name }} · {{ product.category.name }} · New</p>
     <h1>{{ product.name }}</h1>
+    <p>{% if average %}<span class="stars">★</span> {{ average }} out of 5 ({{ product.reviews|length }}){% else %}No reviews yet{% endif %}</p>
     <p class="tag">{{ product.price|som }}</p>
     <p>{{ product.description }}</p>
     <p class="stock {{ 'out' if product.stock == 0 }}">{{ 'Sold out' if product.stock == 0 else 'In stock: ' ~ product.stock }}</p>
     {% if product.stock > 0 %}
       {% if g.user and g.user.is_admin %}
-        <p>Staff accounts cannot buy.</p>
+        <p>Staff view: <a href="{{ url_for('admin.product_edit', product_id=product.id) }}">edit this product</a></p>
       {% elif g.user %}
         <form method="post" action="{{ url_for('account.cart_add', product_id=product.id) }}" data-add-to-cart="{{ product.id }}">
           {{ empty.csrf_token }}
@@ -23,4 +25,31 @@
     {% endif %}
   </div>
 </article>
+
+<section class="reviews" aria-labelledby="reviews">
+  <h2 id="reviews">What players say</h2>
+  {% for r in product.reviews %}
+    <blockquote class="note">
+      <p class="stars" aria-label="{{ r.rating }} out of 5">{{ '★' * r.rating }}{{ '☆' * (5 - r.rating) }}</p>
+      <p>{{ r.comment }}</p>
+      <footer>{{ r.user.name }} (verified buyer), {{ r.created_at|local('%d %b %Y') }}</footer>
+      {% if g.user and (g.user.id == r.user_id or g.user.is_admin) %}
+        <form method="post" action="{{ url_for('store.delete_review', review_id=r.id) }}" data-confirm="Delete this review?">
+          {{ empty.csrf_token }}<button class="link">Delete</button>
+        </form>
+      {% endif %}
+    </blockquote>
+  {% endfor %}
+
+  {% if not g.user %}
+    <p><a href="{{ url_for('auth.login', next=request.path) }}">Log in</a> to write a review.</p>
+  {% elif mine or g.user.is_admin %}
+  {% elif not can_review %}
+    <p>You can write a review after you buy this instrument and it is delivered.</p>
+  {% else %}
+    <form class="panel narrow" method="post" action="{{ url_for('store.add_review', product_id=product.id) }}">
+      {{ form.hidden_tag() }}{{ field(form.rating) }}{{ field(form.comment) }}{{ form.submit(class="button") }}
+    </form>
+  {% endif %}
+</section>
 {% endblock %}

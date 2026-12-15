@@ -134,9 +134,16 @@ input, select, textarea {
 .bank-card .balance { font-size: 1.5rem; font-weight: 700; }
 .money-in { color: var(--green); font-weight: 600; }
 .money-out { color: var(--red); font-weight: 600; }
+.bench img, .cart-row img, .preview { object-fit: contain; }
 .bench img { min-width: 0; min-height: 0; }
+.preview { width: 160px; height: 160px; display: block; margin-bottom: .8rem; }
 input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--red); border-width: 2px; }
+input[type=checkbox] { width: auto; margin-right: .4rem; }
+.check { margin-bottom: .9rem; }
 .product, .split { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: start; }
+.stars { color: #8a5a12; letter-spacing: .1em; margin: 0; }
+.note { margin: 0 0 1rem; background: #fff6bf; padding: 1rem 1.2rem; max-width: 600px; box-shadow: 2px 3px 0 rgba(0,0,0,.1); }
+.note footer { font-family: var(--hand); font-size: 1.3rem; }
 
 /* cart, orders, tables */
 .cart-row {
@@ -160,6 +167,11 @@ td .actions { margin: 0; flex-wrap: nowrap; }
 td form { margin: 0; }
 .actions select { width: auto; }
 body > footer { text-align: center; padding: 2rem 1rem; border-top: 2px dashed var(--kraft); }
+
+/* uploaded photos fill the whole square: no gap, extra edges are cut off */
+.bench.photo { display: block; padding: 0; border: 0; overflow: hidden; }
+.bench.photo img { display: block; object-fit: cover; }
+.cart-row img, .preview { aspect-ratio: 1; object-fit: cover; }
 
 /* phones and small tablets */
 @media (max-width: 760px) {

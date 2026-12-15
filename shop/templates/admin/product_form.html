@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import field %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<section class="panel narrow">
+  <h1>{{ title }}</h1>
+  <form method="post" enctype="multipart/form-data">
+    {{ form.hidden_tag() }}
+    {{ field(form.name) }}{{ field(form.description) }}{{ field(form.price) }}{{ field(form.stock) }}
+    {% if product.id %}<img class="preview" src="{{ product.image_url }}" alt="Current picture">{% endif %}
+    {{ field(form.photo) }}
+    {% if product.photo %}<label class="check">{{ form.remove_photo() }} Remove the current photo</label>{% endif %}
+    {{ field(form.image) }}{{ field(form.category_id) }}{{ field(form.brand_id) }}{{ field(form.new_brand) }}
+    {{ form.submit(class="button") }}
+  </form>
+</section>
+{% endblock %}

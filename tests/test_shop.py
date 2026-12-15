@@ -3,16 +3,19 @@ from io import BytesIO
 from types import SimpleNamespace
 
 from PIL import Image
-from sqlalchemy import select
 
 from shop.extensions import db
+from sqlalchemy import select
+
 from shop.models import Product, User
 from shop.services import make_photo, set_photo
-
 
 DELIVERY = {"full_name": "Demo Customer", "phone": "+998 90 123 45 67",
             "city": "Tashkent", "address": "1 Example Street",
             "card_number": "0000 1111 2222 3333"}
+NEW_PRODUCT = {"name": "Test Ukulele", "description": "A small four string instrument.",
+               "price": 500000, "stock": 3, "image": "acoustic.svg",
+               "category_id": 1, "brand_id": 1}
 
 
 def stock_of(client, product_id):
@@ -56,6 +59,29 @@ def test_wrong_password_and_open_redirect(visitor):
     good = {"email": "demo@linkin.example", "password": "test-demo-pass"}
     response = visitor.post("/login?next=//evil.example", data=good)
     assert response.headers["Location"] == "/"
+
+
+def test_permissions(visitor, customer):
+    assert visitor.get("/cart").status_code == 302  # sent to the login page
+    assert visitor.get("/api/orders").status_code == 401
+    assert customer.get("/admin/").status_code == 403
+    assert customer.post("/api/products", json=NEW_PRODUCT).status_code == 403
+
+
+def test_product_crud(admin):
+    created = admin.post("/api/products", json=NEW_PRODUCT)
+    assert created.status_code == 201
+    address = f"/api/products/{created.get_json()['id']}"
+    updated = admin.put(address, json={**NEW_PRODUCT, "stock": 0})
+    assert updated.get_json()["stock"] == 0
+    assert admin.delete(address).status_code == 204
+    assert admin.get(address).status_code == 404
+
+
+def test_validation(admin):
+    response = admin.post("/api/products", json={**NEW_PRODUCT, "price": -1, "name": "  "})
+    assert response.status_code == 400
+    assert {"price", "name"} <= set(response.get_json()["fields"])
 
 
 def test_cart_survives_logout(app, customer):
@@ -146,6 +172,60 @@ def test_other_customers_cannot_see_my_order(app, customer):
     assert stranger.get(f"/api/orders/{order_id}").status_code == 404
 
 
+def test_deleting_product_keeps_old_order(customer, admin):
+    order_id = place_order(customer).get_json()["id"]
+    assert admin.delete("/api/products/1").status_code == 204
+    line = customer.get(f"/api/orders/{order_id}").get_json()["items"][0]
+    assert line["name"] == "Orchard Dreadnought" and line["product_id"] is None
+
+
+def test_review_only_after_delivery(customer, admin):
+    review = {"rating": 5, "comment": "<script>alert(1)</script>"}
+    address = "/api/products/1/reviews"
+    assert customer.post(address, json=review).status_code == 403  # not bought
+    order_id = place_order(customer).get_json()["id"]
+    assert customer.post(address, json=review).status_code == 403  # not delivered yet
+    deliver(admin, customer, order_id)
+    assert customer.post(address, json=review).status_code == 201
+    assert customer.post(address, json=review).status_code == 409  # only one each
+    page = customer.get("/product/1").data
+    assert b"<script>alert" not in page and b"&lt;script&gt;" in page
+
+
+def test_photo_upload(admin):
+    picture = BytesIO()
+    Image.new("RGB", (1500, 1000), "red").save(picture, "PNG")
+    form = {**NEW_PRODUCT, "brand_id": 0, "new_brand": "Yamaha"}
+    good = {**form, "photo": (BytesIO(picture.getvalue()), "guitar.png")}
+    assert admin.post("/admin/products/new", data=good).status_code == 302
+    product = admin.get("/api/products?q=Ukulele").get_json()[0]
+    assert product["brand"] == "Yamaha"
+    sent = admin.get(product["image_url"])
+    assert sent.mimetype == "image/jpeg" and Image.open(BytesIO(sent.data)).size == (900, 900)
+    fake = {**form, "photo": (BytesIO(b"<script>not a picture</script>"), "x.png")}
+    assert b"not a picture" in admin.post("/admin/products/new", data=fake).data
+    assert len(admin.get("/api/products?q=Ukulele").get_json()) == 1
+    assert admin.delete(f"/api/products/{product['id']}").status_code == 204
+
+
+def test_editing_a_product_that_already_has_a_photo(admin):
+    picture = BytesIO()
+    Image.new("RGB", (800, 600), "blue").save(picture, "PNG")
+    admin.post("/admin/products/1/edit", data={**NEW_PRODUCT, "photo": (picture, "a.png")})
+    before = admin.get("/api/products/1").get_json()["image_url"]
+    # change only the name, choose no new file: this used to crash
+    response = admin.post("/admin/products/1/edit", data={**NEW_PRODUCT, "name": "Renamed"})
+    assert response.status_code == 302
+    after = admin.get("/api/products/1").get_json()
+    assert after["name"] == "Renamed" and after["image_url"] == before  # photo kept
+    assert admin.get("/admin/products/1/edit").status_code == 200
+
+
+def test_new_brand_name_required_when_chosen(admin):
+    page = admin.post("/admin/products/new", data={**NEW_PRODUCT, "brand_id": 0})
+    assert b"Type the name of the new brand" in page.data
+
+
 def test_catalog_export_and_import_round_trip(app, tmp_path, monkeypatch):
     """What staff changed in the shop can be exported and becomes the new starting data."""
     from shop import seed
@@ -177,7 +257,7 @@ def test_common_password_refused(visitor):
     assert b"too common" in page.data
 
 
-def test_every_page_renders_when_logged_in(customer):
+def test_every_page_renders_when_logged_in(customer, admin):
     customer.post("/api/cart/1")
     for address in ("/cart", "/checkout"):
         assert customer.get(address).status_code == 200, address
@@ -185,7 +265,9 @@ def test_every_page_renders_when_logged_in(customer):
     assert response.status_code == 302
     for address in ("/profile", response.headers["Location"], "/orders/1/edit"):
         assert customer.get(address).status_code == 200, address
-
+    for address in ("/admin/", "/admin/products/new", "/admin/products/1/edit",
+                    "/admin/orders/1", "/product/1"):
+        assert admin.get(address).status_code == 200, address
 
 
 def test_csrf_blocks_forged_requests(app, customer):

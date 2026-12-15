@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import order_lines, progress %}
+{% block title %}Manage order {{ order.id }}{% endblock %}
+{% block content %}
+<h1>Order #{{ order.id }} · {{ order.user.name }} <span class="status {{ order.status }}">{{ order.status_label }}</span></h1>
+{{ progress(order) }}
+{{ order_lines(order) }}
+<div class="actions">
+  {% set button_text = {'accepted': 'Accept order', 'shipped': 'Send out for delivery', 'delivered': 'Mark as delivered', 'cancelled': 'Cancel and refund'} %}
+  {% for choice in choices %}
+    <form method="post" {% if choice == 'cancelled' %}data-confirm="Cancel this order and refund the customer?"{% endif %}>
+      {{ form.csrf_token }}<input type="hidden" name="status" value="{{ choice }}">
+      <button class="button {{ 'danger' if choice == 'cancelled' }}">{{ button_text[choice] }}</button>
+    </form>
+  {% endfor %}
+</div>
+{% if order.status == 'shipped' %}<p>Waiting for the customer to confirm they received it.</p>{% endif %}
+{% if order.status == 'cancelled' %}
+  <form method="post" action="{{ url_for('admin.order_delete', order_id=order.id) }}" data-confirm="Permanently delete this order?">
+    {{ empty.csrf_token }}<button class="button danger">Delete order</button>
+  </form>
+{% endif %}
+<p><a href="{{ url_for('admin.dashboard') }}">Back to admin</a></p>
+{% endblock %}
